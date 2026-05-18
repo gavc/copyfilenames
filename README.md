@@ -19,6 +19,9 @@ A lightweight Windows utility to quickly copy file and folder names to your clip
 1. **Install**: Run the installer (generated via Inno Setup).
 2. **Standard Use**: Right-click a file/folder and select **"Copy File Name(s)"**.
 3. **Recursive Mode**: Hold **Shift** while right-clicking a folder, then select **"Copy File Name(s) Recursively"** to get a tree structure:
+
+![Copy File Names context menu](Images/rightclickmenu.png)
+
    ```text
    [MyFolder]
    ├── [SubFolder]
