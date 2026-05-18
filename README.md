@@ -4,6 +4,7 @@ A lightweight Windows utility to quickly copy file and folder names to your clip
 
 ![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)
 ![Target](https://img.shields.io/badge/.NET-10.0-green.svg)
+![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)
 
 ## Features
 
@@ -58,4 +59,7 @@ dotnet run --project CopyFileNames/CopyFileNames.csproj -- --recursive "C:\Path\
 ```
 
 ## License
+
+MIT License — see [LICENSE](LICENSE) for details.
+
 Created by [gavc](https://github.com/gavc).

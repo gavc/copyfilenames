@@ -3,13 +3,12 @@
 #define MyAppVersion GetVersionNumbersString("bin\Release\publish\" + MyAppExeName)
 
 ; Strip trailing .0 if present (e.g., 1.0.2.0 -> 1.0.2)
-#define PublicVersion() \
-  Len(MyAppVersion) > 2 && Copy(MyAppVersion, Len(MyAppVersion) - 1, 2) == ".0" ? Copy(MyAppVersion, 1, Len(MyAppVersion) - 2) : MyAppVersion
+#define MyAppPublicVersion Copy(MyAppVersion, 1, Len(MyAppVersion) - 2)
 
 [Setup]
 AppId={{C6D2E8B1-4A5F-4B6E-B7D2-F8E3A9C1D2E4}
 AppName=CopyFileNames
-AppVersion={#MyAppVersion}
+AppVersion={#MyAppPublicVersion}
 DefaultDirName={autopf}\CopyFileNames
 DefaultGroupName=CopyFileNames
 UninstallDisplayIcon={app}\{#MyAppExeName}
@@ -19,7 +18,7 @@ WizardStyle=modern
 UsePreviousTasks=yes
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=Output
-OutputBaseFilename=copyfilenames_setup_{#PublicVersion}
+OutputBaseFilename=copyfilenames_setup_{#MyAppPublicVersion}
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "Additional icons:"; Flags: unchecked
