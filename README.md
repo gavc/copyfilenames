@@ -2,15 +2,14 @@
 
 A lightweight Windows utility to quickly copy file and folder names to your clipboard via the right-click context menu.
 
-![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)
+![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)
 ![Target](https://img.shields.io/badge/.NET-10.0-green.svg)
 
 ## Features
 
 - **Quick Copy**: Right-click any file or folder to copy its name.
-- **Batch Processing**: Select multiple files to copy all their names at once.
-- **Folder Contents**: Right-clicking a folder copies the names of all files and subfolders within it.
-- **Recursive Tree View (Shift + Click)**: Hold `Shift` while clicking the context menu item to generate a beautiful recursive tree structure of a folder's entire hierarchy.
+- **Batch Processing**: Select multiple files or folders to copy all their names at once.
+- **Recursive Tree View (Shift + Right-Click)**: Hold `Shift` while opening the folder context menu, then select the recursive command to copy a tree structure of the folder hierarchy.
 - **Clipboard Resilience**: Automatic retries if the clipboard is locked by another application.
 - **Command Line Support**: Can be used via CLI with `--recursive` or `-r` flags.
 
@@ -18,7 +17,7 @@ A lightweight Windows utility to quickly copy file and folder names to your clip
 
 1. **Install**: Run the installer (generated via Inno Setup).
 2. **Standard Use**: Right-click a file/folder and select **"Copy File Name(s)"**.
-3. **Recursive Mode**: Hold **Shift** and click **"Copy File Name(s)"** on a folder to get a tree structure:
+3. **Recursive Mode**: Hold **Shift** while right-clicking a folder, then select **"Copy File Name(s) Recursively"** to get a tree structure:
    ```text
    [MyFolder]
    ├── [SubFolder]
@@ -42,6 +41,11 @@ The project includes an Inno Setup script (`CopyFileNamesSetup.iss`) to generate
 ### Build
 ```bash
 dotnet build
+```
+
+### Publish for Installer
+```bash
+dotnet publish CopyFileNames/CopyFileNames.csproj -c Release
 ```
 
 ### Run (CLI)

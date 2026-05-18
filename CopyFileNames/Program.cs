@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Windows.Forms;
 using System.Drawing;
 using System.Diagnostics;
@@ -73,8 +72,8 @@ namespace CopyFileNames
             Label usageText = new Label
             {
                 Text = "• Right-click any file/folder and select 'Copy File Names'.\n\n" +
-                       "• Standard Click: Copies filenames in the current folder.\n\n" +
-                       "• Shift + Click: Recursively copies all subfolders with a tree structure and indentation.",
+                       "• Standard Click: Copies the selected file/folder name.\n\n" +
+                       "• Shift + Right-Click: Shows the recursive folder command.",
                 Font = new Font("Segoe UI", 9, FontStyle.Regular),
                 Location = new Point(10, 25),
                 Size = new Size(370, 110)
@@ -107,44 +106,45 @@ namespace CopyFileNames
 
         private static void RunClipboardLogic(string[] args)
         {
-            var argsList = args.ToList();
-            bool recursiveFlag = argsList.Remove("-r");
-            recursiveFlag |= argsList.Remove("--recursive");
-            recursiveFlag |= argsList.Remove("/r");
-            bool recursive = recursiveFlag || (Control.ModifierKeys & Keys.Shift) != 0;
+            var paths = new List<string>();
+            bool recursive = false;
+
+            foreach (string arg in args)
+            {
+                if (IsRecursiveFlag(arg))
+                    recursive = true;
+                else
+                    paths.Add(arg);
+            }
 
             try
             {
                 var outputLines = new List<string>();
-                int totalFilesFound = 0;
+                var skippedPaths = new List<string>();
+                int copiedNameCount = 0;
 
-                foreach (var arg in argsList)
+                foreach (string path in paths)
                 {
-                    if (File.Exists(arg))
+                    if (File.Exists(path))
                     {
-                        outputLines.Add(Path.GetFileName(arg));
-                        totalFilesFound++;
+                        outputLines.Add(Path.GetFileName(path));
+                        copiedNameCount++;
                     }
-                    else if (Directory.Exists(arg))
+                    else if (Directory.Exists(path))
                     {
                         if (recursive)
                         {
-                            outputLines.AddRange(GetDirectoryContentsRecursive(arg, "", ref totalFilesFound));
+                            outputLines.AddRange(GetDirectoryContentsRecursive(path, "", ref copiedNameCount));
                         }
                         else
                         {
-                            // List both files and directories in the folder
-                            foreach (var entry in Directory.EnumerateFileSystemEntries(arg))
-                            {
-                                string name = Path.GetFileName(entry);
-                                if (Directory.Exists(entry))
-                                    outputLines.Add($"[{name}]");
-                                else
-                                    outputLines.Add(name);
-                                
-                                totalFilesFound++;
-                            }
+                            outputLines.Add($"[{GetDirectoryDisplayName(path)}]");
+                            copiedNameCount++;
                         }
+                    }
+                    else
+                    {
+                        skippedPaths.Add(path);
                     }
                 }
 
@@ -152,13 +152,24 @@ namespace CopyFileNames
                 {
                     string result = string.Join(Environment.NewLine, outputLines);
                     SetClipboardTextWithRetry(result);
-                    ShowNotification(totalFilesFound, recursive);
+                    ShowNotification(copiedNameCount, recursive, skippedPaths.Count);
+                }
+                else if (skippedPaths.Count > 0)
+                {
+                    MessageBox.Show("No valid files or folders were found.", "Copy File Names", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"An error occurred: {ex.Message}", "Copy File Names", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private static bool IsRecursiveFlag(string arg)
+        {
+            return string.Equals(arg, "-r", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(arg, "--recursive", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(arg, "/r", StringComparison.OrdinalIgnoreCase);
         }
 
         private static void SetClipboardTextWithRetry(string text, int retries = 3)
@@ -181,10 +192,10 @@ namespace CopyFileNames
         private static List<string> GetDirectoryContentsRecursive(string path, string prefix, ref int fileCount, string connector = "")
         {
             var lines = new List<string>();
-            string dirName = Path.GetFileName(path);
-            if (string.IsNullOrEmpty(dirName)) dirName = path; // Handle root drives
+            string dirName = GetDirectoryDisplayName(path);
 
             lines.Add($"{prefix}{connector}[{dirName}]");
+            fileCount++;
 
             // Update prefix for children
             if (!string.IsNullOrEmpty(connector))
@@ -194,7 +205,11 @@ namespace CopyFileNames
 
             try
             {
-                var entries = Directory.EnumerateFileSystemEntries(path).ToList();
+                var entries = Directory.EnumerateFileSystemEntries(path)
+                    .OrderByDescending(Directory.Exists)
+                    .ThenBy(Path.GetFileName, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList();
+
                 for (int i = 0; i < entries.Count; i++)
                 {
                     string entry = entries[i];
@@ -210,9 +225,13 @@ namespace CopyFileNames
                     {
                         // Skip reparse points (symlinks, junctions) to prevent infinite recursion on cycles.
                         if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
+                        {
                             lines.Add($"{prefix}{childConnector}[{Path.GetFileName(entry)}] (symlink, skipped)");
+                        }
                         else
+                        {
                             lines.AddRange(GetDirectoryContentsRecursive(entry, prefix, ref fileCount, childConnector));
+                        }
                     }
                 }
             }
@@ -228,12 +247,21 @@ namespace CopyFileNames
             return lines;
         }
 
-        private static void ShowNotification(int count, bool isRecursive)
+        private static string GetDirectoryDisplayName(string path)
+        {
+            string dirName = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            return string.IsNullOrEmpty(dirName) ? path : dirName;
+        }
+
+        private static void ShowNotification(int count, bool isRecursive, int skippedCount)
         {
             string mode = isRecursive ? " (Recursive)" : "";
             string message = count == 1
                 ? $"1 name copied to clipboard{mode}."
                 : $"{count} names copied to clipboard{mode}.";
+
+            if (skippedCount > 0)
+                message += $" {skippedCount} invalid path(s) skipped.";
 
             using (var icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath))
             using (var notifyIcon = new NotifyIcon())

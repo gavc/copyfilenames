@@ -2,7 +2,7 @@
 #define MyAppExeName "CopyFileNames.exe"
 #define MyAppVersion GetVersionNumbersString("bin\Release\publish\" + MyAppExeName)
 
-; Strip trailing .0 if present (e.g., 1.0.1.0 -> 1.0.1)
+; Strip trailing .0 if present (e.g., 1.0.2.0 -> 1.0.2)
 #define PublicVersion() \
   Len(MyAppVersion) > 2 && Copy(MyAppVersion, Len(MyAppVersion) - 1, 2) == ".0" ? Copy(MyAppVersion, 1, Len(MyAppVersion) - 2) : MyAppVersion
 
@@ -24,7 +24,7 @@ OutputBaseFilename=copyfilenames_setup_{#PublicVersion}
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "Additional icons:"; Flags: unchecked
 Name: "sendto"; Description: "Add to 'Send To' menu (Best for multiple files)"; GroupDescription: "Context Menu Options:";
-Name: "classiccontext"; Description: "Add to Classic Right-Click menu (Best for single items)"; GroupDescription: "Context Menu Options:";
+Name: "classiccontext"; Description: "Add to Classic Right-Click menu"; GroupDescription: "Context Menu Options:";
 
 [Files]
 Source: "bin\Release\publish\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -46,7 +46,15 @@ Root: HKCR; Subkey: "*\shell\CopyFileNames\command"; ValueType: string; ValueDat
 ; Context Menu for Folders
 Root: HKCR; Subkey: "Directory\shell\CopyFileNames"; ValueType: string; ValueData: "Copy File Name(s)"; Flags: uninsdeletekey; Tasks: classiccontext
 Root: HKCR; Subkey: "Directory\shell\CopyFileNames"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#MyAppExeName}"; Tasks: classiccontext
-Root: HKCR; Subkey: "Directory\shell\CopyFileNames\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: classiccontext
+Root: HKCR; Subkey: "Directory\shell\CopyFileNames"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: classiccontext
+Root: HKCR; Subkey: "Directory\shell\CopyFileNames\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" %*"; Tasks: classiccontext
+
+; Shift-only recursive context menu for folders
+Root: HKCR; Subkey: "Directory\shell\CopyFileNamesRecursive"; ValueType: string; ValueData: "Copy File Name(s) Recursively"; Flags: uninsdeletekey; Tasks: classiccontext
+Root: HKCR; Subkey: "Directory\shell\CopyFileNamesRecursive"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#MyAppExeName}"; Tasks: classiccontext
+Root: HKCR; Subkey: "Directory\shell\CopyFileNamesRecursive"; ValueType: string; ValueName: "Extended"; ValueData: ""; Tasks: classiccontext
+Root: HKCR; Subkey: "Directory\shell\CopyFileNamesRecursive"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: classiccontext
+Root: HKCR; Subkey: "Directory\shell\CopyFileNamesRecursive\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" --recursive %*"; Tasks: classiccontext
 
 [Run]
 Description: "{cm:LaunchProgram,CopyFileNames}"; Flags: nowait postinstall skipifsilent unchecked; FileName: "{app}\{#MyAppExeName}"
