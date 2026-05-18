@@ -40,7 +40,8 @@ Name: "{usersendto}\Copy File Names"; FileName: "{app}\{#MyAppExeName}"; IconFil
 ; Context Menu for Files
 Root: HKCR; Subkey: "*\shell\CopyFileNames"; ValueType: string; ValueData: "Copy File Name(s)"; Flags: uninsdeletekey; Tasks: classiccontext
 Root: HKCR; Subkey: "*\shell\CopyFileNames"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#MyAppExeName}"; Tasks: classiccontext
-Root: HKCR; Subkey: "*\shell\CopyFileNames\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: classiccontext
+Root: HKCR; Subkey: "*\shell\CopyFileNames"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"; Tasks: classiccontext
+Root: HKCR; Subkey: "*\shell\CopyFileNames\command"; ValueType: string; ValueData: """{app}\{#MyAppExeName}"" %*"; Tasks: classiccontext
 
 ; Context Menu for Folders
 Root: HKCR; Subkey: "Directory\shell\CopyFileNames"; ValueType: string; ValueData: "Copy File Name(s)"; Flags: uninsdeletekey; Tasks: classiccontext

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Forms;
 using System.Drawing;
 using System.Diagnostics;
@@ -39,12 +40,14 @@ namespace CopyFileNames
                 MinimizeBox = false,
                 StartPosition = FormStartPosition.CenterScreen,
                 BackColor = Color.White,
-                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath)
+                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application
             };
 
+            var ver = typeof(Program).Assembly.GetName().Version;
+            string versionStr = ver != null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v1.0";
             Label titleLabel = new Label
             {
-                Text = "Copy File Names v1.0",
+                Text = $"Copy File Names {versionStr}",
                 Font = new Font("Segoe UI", 16, FontStyle.Bold),
                 Location = new Point(20, 20),
                 AutoSize = true,
@@ -105,7 +108,9 @@ namespace CopyFileNames
         private static void RunClipboardLogic(string[] args)
         {
             var argsList = args.ToList();
-            bool recursiveFlag = argsList.Remove("-r") || argsList.Remove("--recursive") || argsList.Remove("/r");
+            bool recursiveFlag = argsList.Remove("-r");
+            recursiveFlag |= argsList.Remove("--recursive");
+            recursiveFlag |= argsList.Remove("/r");
             bool recursive = recursiveFlag || (Control.ModifierKeys & Keys.Shift) != 0;
 
             try
@@ -203,7 +208,11 @@ namespace CopyFileNames
                     }
                     else if (Directory.Exists(entry))
                     {
-                        lines.AddRange(GetDirectoryContentsRecursive(entry, prefix, ref fileCount, childConnector));
+                        // Skip reparse points (symlinks, junctions) to prevent infinite recursion on cycles.
+                        if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
+                            lines.Add($"{prefix}{childConnector}[{Path.GetFileName(entry)}] (symlink, skipped)");
+                        else
+                            lines.AddRange(GetDirectoryContentsRecursive(entry, prefix, ref fileCount, childConnector));
                     }
                 }
             }
@@ -223,8 +232,8 @@ namespace CopyFileNames
         {
             string mode = isRecursive ? " (Recursive)" : "";
             string message = count == 1
-                ? $"1 file name copied to clipboard{mode}."
-                : $"{count} file names copied to clipboard{mode}.";
+                ? $"1 name copied to clipboard{mode}."
+                : $"{count} names copied to clipboard{mode}.";
 
             using (var icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath))
             using (var notifyIcon = new NotifyIcon())
@@ -234,17 +243,9 @@ namespace CopyFileNames
                 notifyIcon.Visible = true;
                 notifyIcon.ShowBalloonTip(3000, "Copy File Names", message, ToolTipIcon.Info);
 
-                // We need to keep the process alive for a bit so the balloon shows.
-                // However, Application.Run is better but might be overkill if we just want a quick notification.
-                // Since this is a short-lived process, we'll wait a bit.
-                // A better way would be to wait for the balloon to be clicked or closed, 
-                // but there's no easy event for "balloon timed out" that works without a message loop.
-                DateTime start = DateTime.Now;
-                while ((DateTime.Now - start).TotalMilliseconds < 2000)
-                {
-                    Application.DoEvents();
-                    System.Threading.Thread.Sleep(100);
-                }
+                // Keep the process alive long enough for the OS to display the balloon.
+                // The timeout passed to ShowBalloonTip is advisory only (OS controls display time).
+                System.Threading.Thread.Sleep(2000);
             }
         }
     }
